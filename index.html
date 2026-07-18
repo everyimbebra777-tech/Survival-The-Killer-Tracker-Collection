@@ -1,0 +1,1023 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>STK Tracker by Nervix</title>
+    <style>
+        :root {
+            --bg-color: #09090b; --card-bg: #18181b; --text-main: #f8fafc; --text-muted: #a1a1aa;
+            --accent: #ef4444; --success: #10b981; --modal-bg: rgba(9, 9, 11, 0.95); --border-color: #27272a;
+        }
+        body.theme-light {
+            --bg-color: #f1f5f9; --card-bg: #ffffff; --text-main: #0f172a; --text-muted: #64748b;
+            --accent: #dc2626; --modal-bg: rgba(255, 255, 255, 0.95); --border-color: #cbd5e1;
+        }
+        body.theme-blue {
+            --bg-color: #0f172a; --card-bg: #1e293b; --text-main: #00ffcc; --text-muted: #94a3b8;
+            --accent: #3b82f6; --success: #10b981; --modal-bg: rgba(15, 23, 42, 0.95); --border-color: #334155;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+        body { background-color: var(--bg-color); color: var(--text-main); padding: 16px; padding-bottom: 40px; max-width: 800px; margin: 0 auto; overflow-x: hidden; transition: background 0.3s; }
+
+        /* ЗАСТАВКА NERVIX */
+        #splash-screen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #000; z-index: 9999; display: flex; align-items: center; justify-content: center; transition: opacity 0.5s ease; }
+        .cubes-container { display: flex; gap: 8px; }
+        .cube { width: 40px; height: 40px; background: linear-gradient(135deg, #ef4444, #991b1b); color: #fff; font-size: 24px; font-weight: 900; display: flex; align-items: center; justify-content: center; border-radius: 8px; transform: translateY(-100vh); opacity: 0; animation: dropBounce 1.5s forwards cubic-bezier(0.25, 1, 0.5, 1); box-shadow: 0 4px 15px rgba(239, 68, 68, 0.5); }
+        .cube:nth-child(1) { animation-delay: 0.1s; }
+        .cube:nth-child(2) { animation-delay: 0.2s; }
+        .cube:nth-child(3) { animation-delay: 0.3s; }
+        .cube:nth-child(4) { animation-delay: 0.4s; }
+        .cube:nth-child(5) { animation-delay: 0.5s; }
+        .cube:nth-child(6) { animation-delay: 0.6s; }
+        @keyframes dropBounce { 0% { transform: translateY(-100vh) rotate(-45deg); opacity: 0; } 50% { transform: translateY(20px) rotate(10deg); opacity: 1; } 75% { transform: translateY(-10px) rotate(-5deg); } 100% { transform: translateY(0) rotate(0deg); opacity: 1; } }
+
+        /* ШАПКА */
+        .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .app-title { font-size: 20px; font-weight: 900; background: linear-gradient(to right, #ef4444, #f97316); -webkit-background-clip: text; -webkit-text-fill-color: transparent; text-transform: uppercase; letter-spacing: 1px;}
+        .app-subtitle { font-size: 12px; color: var(--text-muted); }
+        
+        .top-profile-area { display: flex; align-items: center; gap: 10px; cursor: pointer; text-align: right; }
+        .top-profile-info { display: flex; flex-direction: column; justify-content: center; }
+        .top-nickname { font-size: 14px; font-weight: bold; color: var(--text-main); }
+        .top-stats { font-size: 12px; font-weight: bold; color: var(--accent); margin-top: 2px; }
+        @keyframes shimmerText { 0% { background-position: 0% 50%; } 100% { background-position: 200% 50%; } }
+        .top-title { font-size: 10px; font-weight: 900; margin-top: 2px; text-transform: uppercase; background: linear-gradient(90deg, #ef4444, #a855f7, #3b82f6, #ef4444); background-size: 200% auto; color: transparent; -webkit-background-clip: text; animation: shimmerText 3s linear infinite; }
+        
+        .profile-trigger { width: 44px; height: 44px; border-radius: 50%; overflow: hidden; background: var(--card-bg); border: 2px solid var(--accent); flex-shrink: 0; }
+        .profile-trigger img { width: 100%; height: 100%; object-fit: cover; }
+
+        /* ЭЛЕМЕНТЫ УПРАВЛЕНИЯ */
+        .search-container { margin-bottom: 15px; }
+        .search-input { width: 100%; padding: 12px 15px; background: var(--card-bg); border: 1px solid var(--border-color); color: var(--text-main); border-radius: 12px; font-size: 14px; outline: none; transition: 0.2s; }
+        .search-input:focus { border-color: var(--accent); }
+
+        .type-selector { display: flex; gap: 5px; margin-bottom: 15px; }
+        .type-btn { flex: 1; padding: 10px 5px; text-align: center; background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 12px; font-size: 13px; font-weight: bold; cursor: pointer; color: var(--text-muted); transition: 0.2s; }
+        .type-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+        /* СЕТКА И ЛЕГКИЕ РАМОЧКИ */
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px; width: 100%; }
+        
+        .card { 
+            background: var(--card-bg); 
+            border: 1px solid var(--border-color); 
+            border-radius: 10px; 
+            padding: 12px 8px; 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            justify-content: center;
+            cursor: pointer; 
+            text-align: center; 
+            min-height: 55px;
+            transition: all 0.2s ease; 
+        }
+        
+        /* Цвета легких рамок по типам */
+        .card.type-Killers { border-color: rgba(239, 68, 68, 0.4); } 
+        .card.type-Knives { border-color: rgba(59, 130, 246, 0.4); } 
+        .card.type-Cabins { border-color: rgba(245, 158, 11, 0.4); } 
+
+        .card:active { transform: scale(0.95); }
+        .card:hover { filter: brightness(1.2); }
+        
+        .card.collected { border-color: var(--success) !important; background: rgba(16, 185, 129, 0.1); }
+        
+        .item-name { font-size: 12px; font-weight: bold; width: 100%; color: var(--text-main); line-height: 1.2; word-wrap: break-word; }
+
+        /* МОДАЛКИ */
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: var(--modal-bg); z-index: 1000; display: none; align-items: center; justify-content: center; padding: 20px; backdrop-filter: blur(5px); }
+        .modal-overlay.active { display: flex; }
+        .modal-content { background: var(--bg-color); width: 100%; max-width: 450px; border-radius: 20px; padding: 25px; border: 1px solid var(--border-color); position: relative; max-height: 90vh; overflow-y: auto; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+        .close-btn { position: absolute; top: 16px; right: 20px; font-size: 24px; cursor: pointer; color: var(--text-muted); }
+        .modal-title { font-size: 22px; font-weight: bold; text-align: center; margin-bottom: 20px; color: var(--text-main); }
+        
+        .btn { padding: 14px; border-radius: 12px; font-size: 14px; font-weight: bold; cursor: pointer; border: none; color: #fff; width: 100%; margin-top: 10px; display: block; text-decoration: none; text-align: center; transition: 0.2s;}
+        .btn:active { transform: scale(0.98); }
+        .btn-save { background: var(--success); }
+        .btn-tg { background: #0088cc; display: flex; justify-content: center; align-items: center; gap: 8px;}
+        .btn-boosty { background: linear-gradient(90deg, #f97316, #ef4444); display: flex; justify-content: center; align-items: center; gap: 8px; box-shadow: 0 4px 15px rgba(239, 68, 68, 0.3);}
+        
+        .status-group { background: var(--card-bg); padding: 15px; border-radius: 12px; margin-bottom: 15px; border: 1px solid var(--border-color); }
+        .checkbox-label { display: flex; align-items: center; gap: 10px; font-size: 15px; margin-bottom: 15px; cursor: pointer; font-weight: bold; color: var(--text-main); }
+        .checkbox-label input { width: 22px; height: 22px; accent-color: var(--success); cursor: pointer;}
+        .input-field { width: 100%; padding: 12px; background: rgba(0,0,0,0.2); border: 1px solid var(--border-color); color: var(--text-main); border-radius: 10px; font-size: 14px; outline: none; margin-top: 5px; }
+
+        /* АЧИВКИ В ПРОФИЛЕ */
+        .achievements-grid { display: grid; gap: 10px; margin-top: 10px; margin-bottom: 15px;}
+        .achiev-card { background: var(--card-bg); border: 1px solid var(--border-color); padding: 10px; border-radius: 10px; display: flex; align-items: center; gap: 10px; opacity: 0.5; filter: grayscale(100%); transition: 0.3s; }
+        .achiev-card.unlocked { opacity: 1; filter: none; border-color: var(--success); background: rgba(16, 185, 129, 0.1); }
+        .achiev-icon { font-size: 24px; }
+        .achiev-text h4 { font-size: 12px; color: var(--text-main); margin-bottom: 2px;}
+        .achiev-text p { font-size: 10px; color: var(--text-muted); }
+    </style>
+</head>
+<body class="theme-dark">
+
+    <!-- ЗАСТАВКА -->
+    <div id="splash-screen">
+        <div class="cubes-container">
+            <div class="cube">N</div>
+            <div class="cube">E</div>
+            <div class="cube">R</div>
+            <div class="cube">V</div>
+            <div class="cube">I</div>
+            <div class="cube">X</div>
+        </div>
+    </div>
+
+    <header class="top-bar">
+        <div>
+            <h1 class="app-title">STK Tracker</h1>
+            <div class="app-subtitle">Survive The Killer Base</div>
+        </div>
+        <div class="top-profile-area" onclick="openProfile()">
+            <div class="top-profile-info">
+                <div class="top-nickname" id="display-nickname">Survivor</div>
+                <div class="top-stats" id="display-stats">Собрано: 0</div>
+                <div class="top-title" id="display-title">Новичок</div>
+            </div>
+            <div class="profile-trigger">
+                <img id="display-avatar" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23a1a1aa'%3E%3Cpath d='M12 2C8.14 2 5 5.14 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.86-3.14-7-7-7zm-1.5 9c-.83 0-1.5-.67-1.5-1.5S9.67 8 10.5 8s1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm3 0c-.83 0-1.5-.67-1.5-1.5S12.67 8 13.5 8s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z'/%3E%3C/svg%3E">
+            </div>
+        </div>
+    </header>
+
+    <div class="search-container">
+        <input type="text" id="search-input" class="search-input" placeholder="Найти нож, киллера или кабину..." oninput="renderItems()">
+    </div>
+
+    <div class="type-selector">
+        <div class="type-btn" onclick="setMainType('Killers')" id="type-btn-Killers">🔪 Убийцы</div>
+        <div class="type-btn active" onclick="setMainType('Knives')" id="type-btn-Knives">🗡️ Ножи</div>
+        <div class="type-btn" onclick="setMainType('Cabins')" id="type-btn-Cabins">🏚️ Кабины</div>
+    </div>
+
+    <div class="grid" id="items-grid"></div>
+
+    <!-- МОДАЛКА ПРЕДМЕТА -->
+    <div class="modal-overlay" id="item-modal">
+        <div class="modal-content">
+            <span class="close-btn" onclick="closeModal('item-modal')">&times;</span>
+            <h2 class="modal-title" id="modal-name">Название</h2>
+            
+            <div class="status-group">
+                <label class="checkbox-label"><input type="checkbox" id="mod-collected"> Отметить как собранное</label>
+                <div><input type="text" class="input-field" id="mod-notes" placeholder="Заметки (например, ценность для трейда)"></div>
+            </div>
+            <button class="btn btn-save" onclick="saveItem()">Сохранить</button>
+        </div>
+    </div>
+
+    <!-- МОДАЛКА ПРОФИЛЯ -->
+    <div class="modal-overlay" id="profile-modal">
+        <div class="modal-content">
+            <span class="close-btn" onclick="closeModal('profile-modal')">&times;</span>
+            <h2 class="modal-title">Профиль</h2>
+            
+            <div class="status-group">
+                <input type="text" id="prof-name" class="input-field" placeholder="Твой никнейм">
+                <input type="text" id="prof-avatar" class="input-field" placeholder="Ссылка на аватар (URL)">
+                <select id="prof-theme" class="input-field">
+                    <option value="theme-dark">Тёмная тема (Dark)</option>
+                    <option value="theme-light">Светлая тема (Light)</option>
+                    <option value="theme-blue">Неоновая (Blue)</option>
+                </select>
+            </div>
+
+            <h3 style="font-size: 14px; margin-bottom: 10px; color: var(--text-main);">Достижения:</h3>
+            <div class="achievements-grid" id="achievements-container">
+                <!-- Генерируются JS -->
+            </div>
+
+            <a href="https://boosty.to/nervivdev/about" target="_blank" class="btn btn-boosty">
+                🔥 Поддержать разработчика (Boosty)
+            </a>
+            <a href="https://t.me/SugarNarkoman" target="_blank" class="btn btn-tg">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="#fff"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.59.15-.15 2.71-2.48 2.76-2.69.01-.03.01-.14-.07-.19-.08-.05-.19-.02-.27 0-.12.03-1.98 1.26-5.58 3.69-.53.36-1.01.54-1.44.53-.47-.01-1.38-.27-2.06-.49-.83-.27-1.49-.42-1.43-.88.03-.24.37-.48 1.03-.74 4.04-1.76 6.74-2.92 8.09-3.48 3.85-1.6 4.65-1.88 5.17-1.89.11 0 .36.03.52.16.14.11.18.26.19.37.01.08.01.18 0 .28z"/></svg>
+                Написать в Telegram
+            </a>
+            
+            <!-- БЛОК БЭКАПА -->
+            <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 15px 0;">
+            <div style="display: flex; gap: 10px; margin-bottom: 10px;">
+                <button class="btn" style="background: #3b82f6; margin-top: 0; padding: 10px; font-size: 13px;" onclick="exportData()">💾 Скачать бэкап</button>
+                <button class="btn" style="background: #a855f7; margin-top: 0; padding: 10px; font-size: 13px;" onclick="document.getElementById('import-file').click()">📂 Загрузить бэкап</button>
+            </div>
+            <input type="file" id="import-file" style="display: none" accept=".json" onchange="importData(event)">
+            
+            <button class="btn btn-save" onclick="saveProfile()">Сохранить профиль</button>
+        </div>
+    </div>
+
+    <script>
+        // СИСТЕМА ЗВУКОВ (Web Audio API)
+        let audioCtx = null;
+
+        function playSound(type) {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+
+            const oscillator = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            
+            const now = audioCtx.currentTime;
+
+            if (type === 'click') {
+                oscillator.type = 'sine';
+                oscillator.frequency.setValueAtTime(800, now);
+                oscillator.frequency.exponentialRampToValueAtTime(300, now + 0.1);
+                gainNode.gain.setValueAtTime(0.2, now);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+                oscillator.start(now);
+                oscillator.stop(now + 0.1);
+            } else if (type === 'success') {
+                oscillator.type = 'triangle';
+                oscillator.frequency.setValueAtTime(400, now);
+                oscillator.frequency.setValueAtTime(600, now + 0.1);
+                gainNode.gain.setValueAtTime(0.1, now);
+                gainNode.gain.linearRampToValueAtTime(0, now + 0.3);
+                oscillator.start(now);
+                oscillator.stop(now + 0.3);
+            } else if (type === 'tab') {
+                oscillator.type = 'square';
+                oscillator.frequency.setValueAtTime(150, now);
+                gainNode.gain.setValueAtTime(0.05, now);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.05);
+                oscillator.start(now);
+                oscillator.stop(now + 0.05);
+            }
+        }
+
+        // ЗАСТАВКА
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                const splash = document.getElementById('splash-screen');
+                splash.style.opacity = '0';
+                setTimeout(() => splash.style.display = 'none', 500);
+            }, 2500);
+        });
+
+        // БАЗА ДАННЫХ (ЧИСТАЯ)
+        const items = [
+             { id: "Alfred the Assassin", mainType: "Killers", rarity: "Uncommon" },
+    { id: "Annie", mainType: "Killers", rarity: "Uncommon" },
+    { id: "Applejack the Butcher", mainType: "Killers", rarity: "Uncommon" },
+    { id: "Armen the Eternal", mainType: "Killers", rarity: "Uncommon" },
+    { id: "Beatrice", mainType: "Killers", rarity: "Uncommon" },
+    { id: "Brutostein", mainType: "Killers", rarity: "Rare" },
+    { id: "Burlap Brute", mainType: "Killers", rarity: "Uncommon" },
+    { id: "Chadthew Dudesworth", mainType: "Killers", rarity: "Uncommon" },
+    { id: "Charlie", mainType: "Killers", rarity: "Uncommon" },
+    { id: "Clucky The Leprechaun", mainType: "Killers", rarity: "Rare" },
+    { id: "Cold Hearted Cupid", mainType: "Killers", rarity: "Rare" },
+    { id: "Cold Corrupt Clucky", mainType: "Killers", rarity: "Rare" },
+    { id: "Constable Plum", mainType: "Killers", rarity: "Rare" },
+    { id: "Corrupt Alfred", mainType: "Killers", rarity: "Epic" },
+    { id: "Corrupt Beatrice", mainType: "Killers", rarity: "Epic" },
+    { id: "Corrupt Clucky", mainType: "Killers", rarity: "Epic" },
+    { id: "Corrupt Cupid", mainType: "Killers", rarity: "Epic" },
+    { id: "Corrupt Maya Rose", mainType: "Killers", rarity: "Epic" },
+    { id: "Corrupt Papa Roni", mainType: "Killers", rarity: "Epic" },
+    { id: "Corrupt Santa", mainType: "Killers", rarity: "Legendary" },
+    { id: "Corrupt Slushy", mainType: "Killers", rarity: "Epic" },
+    { id: "Cosmic Grimsley", mainType: "Killers", rarity: "Legendary" },
+    { id: "Cosmic Kringler", mainType: "Killers", rarity: "Legendary" },
+    { id: "Count Dracthar", mainType: "Killers", rarity: "Epic" },
+    { id: "Darius Howley", mainType: "Killers", rarity: "Rare" },
+    { id: "Dead Fred", mainType: "Killers", rarity: "Uncommon" },
+    { id: "Deadly Dark Reaper", mainType: "Killers", rarity: "Epic" },
+    { id: "Divine Cupid", mainType: "Killers", rarity: "Legendary" },
+    { id: "Dr. Devious", mainType: "Killers", rarity: "Rare" },
+    { id: "Dr. Maya Rose", mainType: "Killers", rarity: "Rare" },
+    { id: "Dread", mainType: "Killers", rarity: "Epic" },
+    { id: "Empress Lillian", mainType: "Killers", rarity: "Legendary" },
+    { id: "Felicia the Fool", mainType: "Killers", rarity: "Rare" },
+    { id: "Flotsam Direwick", mainType: "Killers", rarity: "Epic" },
+    { id: "Franz the Nutcracker", mainType: "Killers", rarity: "Epic" },
+    { id: "Ghost Grimsley", mainType: "Killers", rarity: "Epic" },
+    { id: "Ghost Kringler", mainType: "Killers", rarity: "Epic" },
+    { id: "Ghostly Flotsam", mainType: "Killers", rarity: "Legendary" },
+    { id: "Ghostly Scary Beary", mainType: "Killers", rarity: "Epic" },
+    { id: "Gnasher Slasher", mainType: "Killers", rarity: "Epic" },
+    { id: "Grimsley", mainType: "Killers", rarity: "Rare" },
+    { id: "Happy The Clown", mainType: "Killers", rarity: "Rare" },
+    { id: "Headless Harry", mainType: "Killers", rarity: "Epic" },
+    { id: "Jack Frost", mainType: "Killers", rarity: "Epic" },
+    { id: "Jackman Blade", mainType: "Killers", rarity: "Rare" },
+    { id: "Jane The Killer", mainType: "Killers", rarity: "Epic" },
+    { id: "Jeff The Killer", mainType: "Killers", rarity: "Legendary" },
+    { id: "Krill", mainType: "Killers", rarity: "Rare" },
+    { id: "Kringler", mainType: "Killers", rarity: "Rare" },
+    { id: "Lady Belle", mainType: "Killers", rarity: "Rare" },
+    { id: "Layfa Ashwell", mainType: "Killers", rarity: "Rare" },
+    { id: "Lucia the Lucky", mainType: "Killers", rarity: "Epic" },
+    { id: "Lyreth the Elf", mainType: "Killers", rarity: "Epic" },
+    { id: "Malvus the Magician", mainType: "Killers", rarity: "Epic" },
+    { id: "Matilda", mainType: "Killers", rarity: "Uncommon" },
+    { id: "Mayor Marrow", mainType: "Killers", rarity: "Epic" },
+    { id: "Memaw", mainType: "Killers", rarity: "Rare" },
+    { id: "Mike The Menace", mainType: "Killers", rarity: "Rare" },
+    { id: "Mr Giggles", mainType: "Killers", rarity: "Epic" },
+    { id: "Night Rider", mainType: "Killers", rarity: "Epic" },
+    { id: "Nightmare", mainType: "Killers", rarity: "Legendary" },
+    { id: "Papa Roni", mainType: "Killers", rarity: "Rare" },
+    { id: "Patches", mainType: "Killers", rarity: "Uncommon" },
+    { id: "Polter Clucky", mainType: "Killers", rarity: "Legendary" },
+    { id: "Poltergeist", mainType: "Killers", rarity: "Epic" },
+    { id: "Present Head", mainType: "Killers", rarity: "Epic" },
+    { id: "Prof. Ratthew Cheeseworth", mainType: "Killers", rarity: "Rare" },
+    { id: "Red Shrieker", mainType: "Killers", rarity: "Epic" },
+    { id: "Riley O'Stabby", mainType: "Killers", rarity: "Epic" },
+    { id: "Santa Roni", mainType: "Killers", rarity: "Epic" },
+    { id: "Sawblade", mainType: "Killers", rarity: "Epic" },
+    { id: "Scarlett the Cursed", mainType: "Killers", rarity: "Epic" },
+    { id: "Scary Beary", mainType: "Killers", rarity: "Rare" },
+    { id: "Scraphos the Searing", mainType: "Killers", rarity: "Legendary" },
+    { id: "Siren Head", mainType: "Killers", rarity: "Legendary" },
+    { id: "Skadi the Ice Queen", mainType: "Killers", rarity: "Legendary" },
+    { id: "Skulk", mainType: "Killers", rarity: "Epic" },
+    { id: "Slender Man", mainType: "Killers", rarity: "Legendary" },
+    { id: "The Banshee", mainType: "Killers", rarity: "Epic" },
+    { id: "The Grim Reaper", mainType: "Killers", rarity: "Legendary" },
+    { id: "The Prospector", mainType: "Killers", rarity: "Rare" },
+    { id: "Ulzad", mainType: "Killers", rarity: "Epic" },
+    { id: "Voldar", mainType: "Killers", rarity: "Epic" },
+    { id: "Mr. Risus", mainType: "Killers", rarity: "Epic" },
+
+    // --- 🏚️ КАБИНКИ ---
+    { id: "Saloon", mainType: "Cabins" },
+    { id: "Basic Cabin", mainType: "Cabins" },
+    { id: "Watchtower Cabin", mainType: "Cabins" },
+    { id: "Snow Castle", mainType: "Cabins" },
+    { id: "Northern Cabin", mainType: "Cabins" },
+    { id: "Mineshaft Cabin", mainType: "Cabins" },
+    { id: "Haunted Manor", mainType: "Cabins" },
+    { id: "Forest Cabin", mainType: "Cabins" },
+    { id: "Direwick Tent", mainType: "Cabins" },
+
+    // --- 🗡️ НОЖИ ---
+    { id: "200m Slycer", mainType: "Knives", rarity: "Legendary" },
+    { id: "2022 New Year", mainType: "Knives", rarity: "Epic" },
+    { id: "2nd Birthday Blade", mainType: "Knives", rarity: "Rare" },
+    { id: "300k Slycer", mainType: "Knives", rarity: "Rare" },
+    { id: "700m Slycer", mainType: "Knives", rarity: "Epic" },
+    { id: "800m Slycer", mainType: "Knives", rarity: "Epic" },
+    { id: "900m Slycer", mainType: "Knives", rarity: "Epic" },
+    { id: "Abominable Boardsword", mainType: "Knives", rarity: "Rare" },
+    { id: "Acidic Scimitar", mainType: "Knives", rarity: "Rare" },
+    { id: "Advernica", mainType: "Knives", rarity: "Epic" },
+    { id: "Aether Core", mainType: "Knives", rarity: "Legendary" },
+    { id: "All Seeing Grave", mainType: "Knives", rarity: "Epic" },
+    { id: "Amber Riptar", mainType: "Knives", rarity: "Rare" },
+    { id: "Amethyst Pickaxe", mainType: "Knives", rarity: "Rare" },
+    { id: "Arachnophobia", mainType: "Knives", rarity: "Epic" },
+    { id: "Arcane Candle", mainType: "Knives", rarity: "Rare" },
+    { id: "Armens Heart", mainType: "Knives", rarity: "Epic" },
+    { id: "Athame Of The Lich", mainType: "Knives", rarity: "Epic" },
+    { id: "Athame of blood", mainType: "Knives", rarity: "Rare" },
+    { id: "Aurora Of Luna", mainType: "Knives", rarity: "Epic" },
+    { id: "Aurora Of Sol", mainType: "Knives", rarity: "Epic" },
+    { id: "Aurora Splinter", mainType: "Knives", rarity: "Rare" },
+    { id: "Axe Of The Fairy", mainType: "Knives", rarity: "Rare" },
+    { id: "Axe Of The Reaper", mainType: "Knives", rarity: "Legendary" },
+    { id: "Bane Of Desire", mainType: "Knives", rarity: "Epic" },
+    { id: "Bane Of Misery", mainType: "Knives", rarity: "Epic" },
+    { id: "Banshee Bite", mainType: "Knives", rarity: "Rare" },
+    { id: "Barbaric Junk Reclaimer", mainType: "Knives", rarity: "Uncommon" },
+    { id: "Battery Powered Gearsaw", mainType: "Knives", rarity: "Rare" },
+    { id: "Bejeweled Slycer", mainType: "Knives", rarity: "Epic" },
+    { id: "Big Red Lollipop", mainType: "Knives", rarity: "Uncommon" },
+    { id: "Blackmetal Blade", mainType: "Knives", rarity: "Rare" },
+    { id: "Blackout Meson", mainType: "Knives", rarity: "Epic" },
+    { id: "Blade Of Bells", mainType: "Knives", rarity: "Rare" },
+    { id: "Blade Of Supernatural", mainType: "Knives", rarity: "Epic" },
+    { id: "Blade Of The Hallowed", mainType: "Knives", rarity: "Legendary" },
+    { id: "Blade Of The Scourge", mainType: "Knives", rarity: "Epic" },
+    { id: "Blade Of The Searing", mainType: "Knives", rarity: "Epic" },
+    { id: "Blade Of The Wicked", mainType: "Knives", rarity: "Epic" },
+    { id: "Blood Ruby", mainType: "Knives", rarity: "Rare" },
+    { id: "Blood Rush", mainType: "Knives", rarity: "Epic" },
+    { id: "Bloodplated Riptar", mainType: "Knives", rarity: "Rare" },
+    { id: "Blue Balloon Sword", mainType: "Knives", rarity: "Common" },
+    { id: "Blue Gummy Slycer", mainType: "Knives", rarity: "Uncommon" },
+    { id: "Blueprint", mainType: "Knives", rarity: "Rare" },
+    { id: "Bluesteel Riptar", mainType: "Knives", rarity: "Rare" },
+    { id: "Blushing Heart", mainType: "Knives", rarity: "Uncommon" },
+    { id: "Box Of Candy", mainType: "Knives", rarity: "Uncommon" },
+    { id: "Brass Junk Reclaimer", mainType: "Knives", rarity: "Uncommon" },
+    { id: "Brass Knuckle Carbonator", mainType: "Knives", rarity: "Rare" },
+    { id: "Breath Of Winter", mainType: "Knives", rarity: "Epic" },
+    { id: "Bright Light Tree", mainType: "Knives", rarity: "Rare" },
+    { id: "Brimestone Bat", mainType: "Knives", rarity: "Epic" },
+    { id: "Brisk Nimbus", mainType: "Knives", rarity: "Rare" },
+    { id: "Brisk Rainbow", mainType: "Knives", rarity: "Epic" },
+    { id: "Brutosteins Bonesaw", mainType: "Knives", rarity: "Legendary" },
+    { id: "Bun Byte", mainType: "Knives", rarity: "Rare" },
+    { id: "Bunny Basher", mainType: "Knives", rarity: "Epic" },
+    { id: "Bunnybane", mainType: "Knives", rarity: "Epic" },
+    { id: "Burlap Chainsaw", mainType: "Knives", rarity: "Epic" },
+    { id: "Burst O Luck", mainType: "Knives", rarity: "Rare" },
+    { id: "Cactus", mainType: "Knives", rarity: "Uncommon" },
+    { id: "Candy Cane Slycer", mainType: "Knives", rarity: "Uncommon" },
+    { id: "Candy Cane", mainType: "Knives", rarity: "Common" },
+    { id: "Carrot Crusher", mainType: "Knives", rarity: "Rare" },
+    { id: "Charcoal Slycer", mainType: "Knives", rarity: "Uncommon" },
+    { id: "Charlies Knife", mainType: "Knives", rarity: "Common" },
+    { id: "Charms O Plenty 2020", mainType: "Knives", rarity: "Epic" },
+    { id: "Charms Of Plenty 2021", mainType: "Knives", rarity: "Epic" },
+    { id: "Cheesy Chopper", mainType: "Knives", rarity: "Rare" },
+    { id: "Cherished Heartblade", mainType: "Knives", rarity: "Epic" },
+    { id: "Chill Piecer", mainType: "Knives", rarity: "Rare" },
+    { id: "Chocolate Bar", mainType: "Knives", rarity: "Common" },
+    { id: "Chocolate Heartsplitter", mainType: "Knives", rarity: "Rare" },
+    { id: "Chocolate Heartstopper", mainType: "Knives", rarity: "Epic" },
+    { id: "Chocolate Radiant", mainType: "Knives", rarity: "Epic" },
+    { id: "Chocolate Sword", mainType: "Knives", rarity: "Uncommon" },
+    { id: "Christmas Tree Cutter", mainType: "Knives", rarity: "Rare" },
+    { id: "Claiumh Glas", mainType: "Knives", rarity: "Legendary" },
+    { id: "Clover Carver 2020", mainType: "Knives", rarity: "Epic" },
+    { id: "Clover Carver 2021", mainType: "Knives", rarity: "Epic" },
+    { id: "Clover Field", mainType: "Knives", rarity: "Rare" },
+    { id: "Clover Root", mainType: "Knives", rarity: "Uncommon" },
+    { id: "Clovermend", mainType: "Knives", rarity: "Epic" },
+    { id: "Cluckys Corruptor", mainType: "Knives", rarity: "Epic" },
+    { id: "Cluckys Lucky Lasher", mainType: "Knives", rarity: "Epic" },
+    { id: "Coco Hammer", mainType: "Knives", rarity: "Rare" },
+    { id: "Code Red", mainType: "Knives", rarity: "Epic" },
+    { id: "Cold Cupid Heartstopper", mainType: "Knives", rarity: "Epic" },
+    { id: "Cold Heart", mainType: "Knives", rarity: "Epic" },
+    { id: "Cold Hearted Cupids Bow", mainType: "Knives", rarity: "Epic" },
+    { id: "Cold Heartsplitter Axe", mainType: "Knives", rarity: "Rare" },
+    { id: "Cold Wings Of Cupid", mainType: "Knives", rarity: "Legendary" },
+    { id: "Coldsteel Reagent", mainType: "Knives", rarity: "Rare" },
+    { id: "Collectors 500m Slycer", mainType: "Knives", rarity: "Epic" },
+    { id: "Collectors 700m Slycer", mainType: "Knives", rarity: "Legendary" },
+    { id: "Collectors 800m Slycer", mainType: "Knives", rarity: "Legendary" },
+    { id: "Collectors 900m Slycer", mainType: "Knives", rarity: "Legendary" },
+    { id: "Cookie Cutter", mainType: "Knives", rarity: "Uncommon" },
+    { id: "Cosmic Axecution", mainType: "Knives", rarity: "Legendary" },
+    { id: "Cosmic Heart", mainType: "Knives", rarity: "Epic" },
+    { id: "Cowprint Slasher", mainType: "Knives", rarity: "Rare" },
+    { id: "Crimson Crusader", mainType: "Knives", rarity: "Epic" },
+    { id: "Crimson Gambit", mainType: "Knives", rarity: "Rare" },
+    { id: "Cryo Cleaver", mainType: "Knives", rarity: "Epic" },
+    { id: "Cupids Arrow", mainType: "Knives", rarity: "Uncommon" },
+    { id: "Cupids Bow", mainType: "Knives", rarity: "Rare" },
+    { id: "Cupids Heartstopper", mainType: "Knives", rarity: "Epic" },
+    { id: "Cupids Nightmare", mainType: "Knives", rarity: "Legendary" },
+    { id: "Cupids Wing 2024", mainType: "Knives", rarity: "Epic" },
+    { id: "Cursed Encore", mainType: "Knives", rarity: "Epic" },
+    { id: "Cursed Mirage", mainType: "Knives", rarity: "Legendary" },
+    { id: "Cursed Purpleheart", mainType: "Knives", rarity: "Epic" },
+    { id: "Cursed Scallywag", mainType: "Knives", rarity: "Epic" },
+    { id: "D 1 Thorn", mainType: "Knives", rarity: "Rare" },
+    { id: "D A Thorn", mainType: "Knives", rarity: "Rare" },
+    { id: "Dagger Of Cold", mainType: "Knives", rarity: "Uncommon" },
+    { id: "Dark Fiend", mainType: "Knives", rarity: "Epic" },
+    { id: "Dark Rune", mainType: "Knives", rarity: "Epic" },
+    { id: "Dark Wings Of Cupid 24", mainType: "Knives", rarity: "Legendary" },
+    { id: "Darkfelt Slycer", mainType: "Knives", rarity: "Rare" },
+    { id: "Deadly Dark Scythe", mainType: "Knives", rarity: "Epic" },
+    { id: "Deaths Dance", mainType: "Knives", rarity: "Epic" },
+    { id: "Deep Ruby Reagent", mainType: "Knives", rarity: "Rare" },
+    { id: "Despair Noel", mainType: "Knives", rarity: "Epic" },
+    { id: "Devious Dagger", mainType: "Knives", rarity: "Rare" },
+    { id: "Devotion", mainType: "Knives", rarity: "Epic" },
+    { id: "Dr Devious Roses", mainType: "Knives", rarity: "Epic" },
+    { id: "Drachtars Arrowhead", mainType: "Knives", rarity: "Rare" },
+    { id: "Dreadstained Riptar", mainType: "Knives", rarity: "Epic" },
+    { id: "Dreamhop", mainType: "Knives", rarity: "Epic" },
+    { id: "Duilleoga Tite", mainType: "Knives", rarity: "Epic" },
+    { id: "Duskbound Athame", mainType: "Knives", rarity: "Epic" },
+    { id: "Dyn 4mo", mainType: "Knives", rarity: "Legendary" },
+    { id: "Dynamite Dredger", mainType: "Knives", rarity: "Rare" },
+    { id: "Eclipse Slycer", mainType: "Knives", rarity: "Epic" },
+    { id: "Electro Slycer Sc", mainType: "Knives", rarity: "Legendary" },
+    { id: "Electro Slycer", mainType: "Knives", rarity: "Epic" },
+    { id: "Elf Lance", mainType: "Knives", rarity: "Uncommon" },
+    { id: "Emerald Ice Wall", mainType: "Knives", rarity: "Epic" },
+    { id: "Emerald Reagent", mainType: "Knives", rarity: "Rare" },
+    { id: "Empress Lillians Bow", mainType: "Knives", rarity: "Legendary" },
+    { id: "Enchanted Forest", mainType: "Knives", rarity: "Epic" },
+    { id: "Eroded Blood Rush", mainType: "Knives", rarity: "Rare" },
+    { id: "Evergreen Edge", mainType: "Knives", rarity: "Rare" },
+    { id: "Evergreen Splinter", mainType: "Knives", rarity: "Uncommon" },
+    { id: "Faes Golden Lament", mainType: "Knives", rarity: "Legendary" },
+    { id: "Faes Lament", mainType: "Knives", rarity: "Epic" },
+    { id: "Fang Of Fortune", mainType: "Knives", rarity: "Epic" },
+    { id: "Fang Of The Black Widow", mainType: "Knives", rarity: "Epic" },
+    { id: "Feather Fang", mainType: "Knives", rarity: "Rare" },
+    { id: "Feys Slycer", mainType: "Knives", rarity: "Epic" },
+    { id: "Firework Frenzy", mainType: "Knives", rarity: "Epic" },
+    { id: "Flowery Facade", mainType: "Knives", rarity: "Rare" },
+    { id: "Friendly Spirits", mainType: "Knives", rarity: "Rare" },
+    { id: "Frost Armor", mainType: "Knives", rarity: "Epic" },
+    { id: "Frost Edge", mainType: "Knives", rarity: "Rare" },
+    { id: "Frost O The Faerie", mainType: "Knives", rarity: "Epic" },
+    { id: "Frostbite", mainType: "Knives", rarity: "Epic" },
+    { id: "Frostbitten Twice Shy", mainType: "Knives", rarity: "Rare" },
+    { id: "Frostbreath", mainType: "Knives", rarity: "Legendary" },
+    { id: "Frosted Gigerblade", mainType: "Knives", rarity: "Epic" },
+    { id: "Frosty Lake", mainType: "Knives", rarity: "Rare" },
+    { id: "Frozen Candy Cane", mainType: "Knives", rarity: "Uncommon" },
+    { id: "Frozen Ice Wall", mainType: "Knives", rarity: "Rare" },
+    { id: "Full Moon Fuller", mainType: "Knives", rarity: "Epic" },
+    { id: "GIFT MAKER 1000", mainType: "Knives", rarity: "Epic" },
+    { id: "Galaxy", mainType: "Knives", rarity: "Legendary" },
+    { id: "Gashly Gift", mainType: "Knives", rarity: "Rare" },
+    { id: "Ghastly Gasher", mainType: "Knives", rarity: "Epic" },
+    { id: "Ghostly Broomstick", mainType: "Knives", rarity: "Rare" },
+    { id: "Ghostly Candle", mainType: "Knives", rarity: "Uncommon" },
+    { id: "Ghostly Gasher", mainType: "Knives", rarity: "Epic" },
+    { id: "Ghostly Grave Spade", mainType: "Knives", rarity: "Rare" },
+    { id: "Ghostly Lantern", mainType: "Knives", rarity: "Epic" },
+    { id: "Ghostly Scallywag", mainType: "Knives", rarity: "Legendary" },
+    { id: "Ghostly Slycer", mainType: "Knives", rarity: "Epic" },
+    { id: "Ghostly Splinter", mainType: "Knives", rarity: "Rare" },
+    { id: "Ghostly Webbed Hatchet", mainType: "Knives", rarity: "Epic" },
+    { id: "Gifted Edge", mainType: "Knives", rarity: "Epic" },
+    { id: "Gilded Charm", mainType: "Knives", rarity: "Legendary" },
+    { id: "Gilded Hearts 2020", mainType: "Knives", rarity: "Legendary" },
+    { id: "Gilded Hearts 2021", mainType: "Knives", rarity: "Legendary" },
+    { id: "Gilded Powerwheel Slycer", mainType: "Knives", rarity: "Legendary" },
+    { id: "Gilded Slime Slycer", mainType: "Knives", rarity: "Legendary" },
+    { id: "Gilded Valentine 2020", mainType: "Knives", rarity: "Legendary" },
+    { id: "Gilded Valentine 2021", mainType: "Knives", rarity: "Legendary" },
+    { id: "Gingerbread Jabber", mainType: "Knives", rarity: "Rare" },
+    { id: "Gingerbread Mangler", mainType: "Knives", rarity: "Epic" },
+    { id: "Gingerbread Splinter", mainType: "Knives", rarity: "Uncommon" },
+    { id: "Glacial Lance", mainType: "Knives", rarity: "Rare" },
+    { id: "Glacial Splinter", mainType: "Knives", rarity: "Uncommon" },
+    { id: "Glacial Titan", mainType: "Knives", rarity: "Legendary" },
+    { id: "Glaive Of The Hallowed", mainType: "Knives", rarity: "Epic" },
+    { id: "Glaive Of The Void", mainType: "Knives", rarity: "Legendary" },
+    { id: "Gleaming Despair", mainType: "Knives", rarity: "Epic" },
+    { id: "Gleaming Hope", mainType: "Knives", rarity: "Epic" },
+    { id: "Gloomhammer", mainType: "Knives", rarity: "Epic" },
+    { id: "Gold Slime Slycer", mainType: "Knives", rarity: "Epic" },
+    { id: "Golden Ice Wall", mainType: "Knives", rarity: "Legendary" },
+    { id: "Golden Lace", mainType: "Knives", rarity: "Epic" },
+    { id: "Golden Order", mainType: "Knives", rarity: "Legendary" },
+    { id: "Golden Tinsel", mainType: "Knives", rarity: "Rare" },
+    { id: "Goldsunder", mainType: "Knives", rarity: "Legendary" },
+    { id: "Grave Robber", mainType: "Knives", rarity: "Rare" },
+    { id: "Green Balloon Sword", mainType: "Knives", rarity: "Common" },
+    { id: "Green Gummy Slycer", mainType: "Knives", rarity: "Uncommon" },
+    { id: "Green Stalking Eyes", mainType: "Knives", rarity: "Rare" },
+    { id: "Grimsleys Slycer", mainType: "Knives", rarity: "Epic" },
+    { id: "Hallowed Lantern", mainType: "Knives", rarity: "Epic" },
+    { id: "Hallowed Moon", mainType: "Knives", rarity: "Legendary" },
+    { id: "Hallowed Splinter", mainType: "Knives", rarity: "Rare" },
+    { id: "Hallows End", mainType: "Knives", rarity: "Epic" },
+    { id: "Happy Circus Knife", mainType: "Knives", rarity: "Rare" },
+    { id: "Harvest Lantern", mainType: "Knives", rarity: "Rare" },
+    { id: "Heartbeat", mainType: "Knives", rarity: "Epic" },
+    { id: "Heartbreaker 2020", mainType: "Knives", rarity: "Legendary" },
+    { id: "Heartbreaker 2021", mainType: "Knives", rarity: "Legendary" },
+    { id: "Heartfelt Slycer", mainType: "Knives", rarity: "Rare" },
+    { id: "Heartsplitter Axe", mainType: "Knives", rarity: "Epic" },
+    { id: "High Noon Hatchet", mainType: "Knives", rarity: "Rare" },
+    { id: "Holiday Splinter", mainType: "Knives", rarity: "Uncommon" },
+    { id: "Hollow Heart", mainType: "Knives", rarity: "Rare" },
+    { id: "Holly Lance", mainType: "Knives", rarity: "Rare" },
+    { id: "Ice Lance", mainType: "Knives", rarity: "Rare" },
+    { id: "Ice Skate Stabber", mainType: "Knives", rarity: "Uncommon" },
+    { id: "Icy Slycer", mainType: "Knives", rarity: "Rare" },
+    { id: "Inconspicuous Gift", mainType: "Knives", rarity: "Uncommon" },
+    { id: "Ironclad Gouger", mainType: "Knives", rarity: "Rare" },
+    { id: "Jackmans Blade", mainType: "Knives", rarity: "Epic" },
+    { id: "Jerry Rigged Jabber", mainType: "Knives", rarity: "Uncommon" },
+    { id: "Jewels Of Stone", mainType: "Knives", rarity: "Epic" },
+    { id: "Jolly Lance", mainType: "Knives", rarity: "Rare" },
+    { id: "Junkyard Jabber", mainType: "Knives", rarity: "Uncommon" },
+    { id: "Knitting Needle", mainType: "Knives", rarity: "Common" },
+    { id: "Kurukos", mainType: "Knives", rarity: "Epic" },
+    { id: "Layers Of Ardor", mainType: "Knives", rarity: "Epic" },
+    { id: "Love Strike", mainType: "Knives", rarity: "Epic" },
+    { id: "Lucias Golden Tune", mainType: "Knives", rarity: "Legendary" },
+    { id: "Lucky Mural", mainType: "Knives", rarity: "Epic" },
+    { id: "Lumina Caelestia", mainType: "Knives", rarity: "Legendary" },
+    { id: "Luminescent Feather", mainType: "Knives", rarity: "Epic" },
+    { id: "Machine Dagger Caution", mainType: "Knives", rarity: "Rare" },
+    { id: "Machine Dagger Warning", mainType: "Knives", rarity: "Rare" },
+    { id: "Marrowell", mainType: "Knives", rarity: "Epic" },
+    { id: "Mayors Machete", mainType: "Knives", rarity: "Epic" },
+    { id: "Medalists Mangler", mainType: "Knives", rarity: "Legendary" },
+    { id: "Meltdown Splinter", mainType: "Knives", rarity: "Rare" },
+    { id: "Metal Season", mainType: "Knives", rarity: "Rare" },
+    { id: "Metaverse Mangler Sc", mainType: "Knives", rarity: "Legendary" },
+    { id: "Metaverse Mangler", mainType: "Knives", rarity: "Epic" },
+    { id: "Midnight Reagent", mainType: "Knives", rarity: "Epic" },
+    { id: "Milky Way", mainType: "Knives", rarity: "Legendary" },
+    { id: "Millionth Slycer", mainType: "Knives", rarity: "Legendary" },
+    { id: "Minty Holiday Hook", mainType: "Knives", rarity: "Rare" },
+    { id: "Misfortunes Mangler", mainType: "Knives", rarity: "Epic" },
+    { id: "Molten Gold Reagent", mainType: "Knives", rarity: "Legendary" },
+    { id: "Morning Star", mainType: "Knives", rarity: "Epic" },
+    { id: "Night Root", mainType: "Knives", rarity: "Rare" },
+    { id: "Night Stalker", mainType: "Knives", rarity: "Epic" },
+    { id: "Noctis Aeterna", mainType: "Knives", rarity: "Legendary" },
+    { id: "North Pole Splinter", mainType: "Knives", rarity: "Rare" },
+    { id: "North Star", mainType: "Knives", rarity: "Epic" },
+    { id: "Northsunder", mainType: "Knives", rarity: "Epic" },
+    { id: "Not So Frosty", mainType: "Knives", rarity: "Rare" },
+    { id: "Nuclover Bomb", mainType: "Knives", rarity: "Epic" },
+    { id: "O Christmas Tree", mainType: "Knives", rarity: "Epic" },
+    { id: "O Stabbys Stabber", mainType: "Knives", rarity: "Rare" },
+    { id: "Oopsie Daisies", mainType: "Knives", rarity: "Uncommon" },
+    { id: "Orange Stalking Eyes", mainType: "Knives", rarity: "Rare" },
+    { id: "Orions Ornament", mainType: "Knives", rarity: "Epic" },
+    { id: "Over The Rainbow 2020", mainType: "Knives", rarity: "Legendary" },
+    { id: "Over The Rainbow 2021", mainType: "Knives", rarity: "Legendary" },
+    { id: "Passion Slycer", mainType: "Knives", rarity: "Epic" },
+    { id: "Perish With Liquorice", mainType: "Knives", rarity: "Rare" },
+    { id: "Permafrost", mainType: "Knives", rarity: "Legendary" },
+    { id: "Phantom Drape", mainType: "Knives", rarity: "Epic" },
+    { id: "Phaseblade Incinerator", mainType: "Knives", rarity: "Legendary" },
+    { id: "Pink Balloon Sword", mainType: "Knives", rarity: "Common" },
+    { id: "Pink Eye Of Cupid", mainType: "Knives", rarity: "Rare" },
+    { id: "Pizza Cutter", mainType: "Knives", rarity: "Uncommon" },
+    { id: "Polar Ice Wall", mainType: "Knives", rarity: "Rare" },
+    { id: "Polar Lance", mainType: "Knives", rarity: "Rare" },
+    { id: "Polar Ravager", mainType: "Knives", rarity: "Epic" },
+    { id: "Polarbane", mainType: "Knives", rarity: "Epic" },
+    { id: "Polarsunder", mainType: "Knives", rarity: "Legendary" },
+    { id: "Poltergeist Scythe", mainType: "Knives", rarity: "Epic" },
+    { id: "Pot O Gold 2020", mainType: "Knives", rarity: "Legendary" },
+    { id: "Pot O Gold 2021", mainType: "Knives", rarity: "Legendary" },
+    { id: "Pot O Parel", mainType: "Knives", rarity: "Epic" },
+    { id: "Powerwheel Slycer", mainType: "Knives", rarity: "Epic" },
+    { id: "Premium Slycer 2021", mainType: "Knives", rarity: "Legendary" },
+    { id: "Premium Slycer 2022", mainType: "Knives", rarity: "Legendary" },
+    { id: "Premium Slycer 2023", mainType: "Knives", rarity: "Legendary" },
+    { id: "Premium Slycer 2024", mainType: "Knives", rarity: "Legendary" },
+    { id: "Premium Slycer 2025", mainType: "Knives", rarity: "Legendary" },
+    { id: "Pumpkin Carver", mainType: "Knives", rarity: "Epic" },
+    { id: "Pumpkin Patch", mainType: "Knives", rarity: "Rare" },
+    { id: "Purple Eye Of Cupid", mainType: "Knives", rarity: "Rare" },
+    { id: "Purple Pinstripe", mainType: "Knives", rarity: "Rare" },
+    { id: "Purplexia Prime", mainType: "Knives", rarity: "Legendary" },
+    { id: "Purplexia Rex", mainType: "Knives", rarity: "Epic" },
+    { id: "Putrid Pickaxe", mainType: "Knives", rarity: "Rare" },
+    { id: "Radiant Desire", mainType: "Knives", rarity: "Epic" },
+    { id: "Radiant Heartseeker", mainType: "Knives", rarity: "Legendary" },
+    { id: "Rainbow Cloverbeat", mainType: "Knives", rarity: "Epic" },
+    { id: "Rattlebones Cutlass", mainType: "Knives", rarity: "Epic" },
+    { id: "Recycled Cyan Slycer", mainType: "Knives", rarity: "Rare" },
+    { id: "Recycled Paint Slycer", mainType: "Knives", rarity: "Rare" },
+    { id: "Red Balloon Sword", mainType: "Knives", rarity: "Common" },
+    { id: "Red Gummy Slycer", mainType: "Knives", rarity: "Uncommon" },
+    { id: "Reindeer Slycer", mainType: "Knives", rarity: "Epic" },
+    { id: "Rock Candy", mainType: "Knives", rarity: "Uncommon" },
+    { id: "Rose Of Anguish", mainType: "Knives", rarity: "Epic" },
+    { id: "Roseblade Reagent", mainType: "Knives", rarity: "Epic" },
+    { id: "Roses Of Retribution", mainType: "Knives", rarity: "Epic" },
+    { id: "Rosy Whisper", mainType: "Knives", rarity: "Rare" },
+    { id: "Ruby Ice Wall", mainType: "Knives", rarity: "Epic" },
+    { id: "Rude Olph", mainType: "Knives", rarity: "Epic" },
+    { id: "Rudolphs Golden Ravager", mainType: "Knives", rarity: "Legendary" },
+    { id: "Rudolphs Ravager", mainType: "Knives", rarity: "Epic" },
+    { id: "Rusted Railroad Spike", mainType: "Knives", rarity: "Uncommon" },
+    { id: "Rusty Dagger", mainType: "Knives", rarity: "Common" },
+    { id: "Sacred Whisper", mainType: "Knives", rarity: "Epic" },
+    { id: "Saloon Door Splinter", mainType: "Knives", rarity: "Rare" },
+    { id: "Santa Hat Slycer", mainType: "Knives", rarity: "Epic" },
+    { id: "Santas Slay", mainType: "Knives", rarity: "Epic" },
+    { id: "Santerror", mainType: "Knives", rarity: "Epic" },
+    { id: "Sapphire Ice Wall", mainType: "Knives", rarity: "Epic" },
+    { id: "Sawblades Jigsaw", mainType: "Knives", rarity: "Rare" },
+    { id: "Scimitar Of The Evil Clown", mainType: "Knives", rarity: "Epic" },
+    { id: "Scimitar Of The Happy Clown", mainType: "Knives", rarity: "Epic" },
+    { id: "Scimitar Of The Screamer", mainType: "Knives", rarity: "Legendary" },
+    { id: "Seabed Spectica", mainType: "Knives", rarity: "Legendary" },
+    { id: "Seamrog", mainType: "Knives", rarity: "Epic" },
+    { id: "Searing Wand", mainType: "Knives", rarity: "Epic" },
+    { id: "Shamrock Scimitar", mainType: "Knives", rarity: "Epic" },
+    { id: "Shard Of Winter", mainType: "Knives", rarity: "Epic" },
+    { id: "Sharpened Sleigh", mainType: "Knives", rarity: "Rare" },
+    { id: "Sheetmetal Shank", mainType: "Knives", rarity: "Uncommon" },
+    { id: "Shimmerheart Shank", mainType: "Knives", rarity: "Epic" },
+    { id: "Shimmerock", mainType: "Knives", rarity: "Rare" },
+    { id: "Skadis Glacier Spike", mainType: "Knives", rarity: "Legendary" },
+    { id: "Skeletal Bowie", mainType: "Knives", rarity: "Rare" },
+    { id: "Skulks Arrowhead", mainType: "Knives", rarity: "Epic" },
+    { id: "Skystave", mainType: "Knives", rarity: "Epic" },
+    { id: "Sleigh Ride", mainType: "Knives", rarity: "Epic" },
+    { id: "Slyce Of Pride 2024", mainType: "Knives", rarity: "Epic" },
+    { id: "Slyce Of Pride", mainType: "Knives", rarity: "Epic" },
+    { id: "Smokey Blood", mainType: "Knives", rarity: "Epic" },
+    { id: "Smokey Spirit", mainType: "Knives", rarity: "Epic" },
+    { id: "Snowglobe Slycer", mainType: "Knives", rarity: "Epic" },
+    { id: "Snowman Splinter", mainType: "Knives", rarity: "Rare" },
+    { id: "Snowshard Blade", mainType: "Knives", rarity: "Epic" },
+    { id: "Snowy Cabin Stabber", mainType: "Knives", rarity: "Rare" },
+    { id: "Snowy Slycer", mainType: "Knives", rarity: "Epic" },
+    { id: "Snuggle Slycer", mainType: "Knives", rarity: "Rare" },
+    { id: "Soul Surrender", mainType: "Knives", rarity: "Epic" },
+    { id: "Sparkletime Pumpkin Carver", mainType: "Knives", rarity: "Legendary" },
+    { id: "Special Snowflake", mainType: "Knives", rarity: "Epic" },
+    { id: "Spoon", mainType: "Knives", rarity: "Common" },
+    { id: "Squeeky Hammer", mainType: "Knives", rarity: "Rare" },
+    { id: "Squeeky Void Hammer", mainType: "Knives", rarity: "Epic" },
+    { id: "Stab O Lantern", mainType: "Knives", rarity: "Rare" },
+    { id: "Staff Of The Dead Forest", mainType: "Knives", rarity: "Epic" },
+    { id: "Staff Of The Void", mainType: "Knives", rarity: "Legendary" },
+    { id: "Star Of The Elves", mainType: "Knives", rarity: "Epic" },
+    { id: "Steel Knuckle Carbonator", mainType: "Knives", rarity: "Uncommon" },
+    { id: "Stone Riptar", mainType: "Knives", rarity: "Uncommon" },
+    { id: "Stop Sign Stabber", mainType: "Knives", rarity: "Uncommon" },
+    { id: "Sugar Fang", mainType: "Knives", rarity: "Rare" },
+    { id: "Summertime Shank", mainType: "Knives", rarity: "Rare" },
+    { id: "Sunbladed Revolver", mainType: "Knives", rarity: "Epic" },
+    { id: "Sunlit Glass", mainType: "Knives", rarity: "Epic" },
+    { id: "Sus Holly Gift", mainType: "Knives", rarity: "Rare" },
+    { id: "Sus Red Gift", mainType: "Knives", rarity: "Rare" },
+    { id: "Sus Striped Gift", mainType: "Knives", rarity: "Rare" },
+    { id: "Sweet Revenge", mainType: "Knives", rarity: "Epic" },
+    { id: "T Z Thorn", mainType: "Knives", rarity: "Epic" },
+    { id: "Talon Of Charm", mainType: "Knives", rarity: "Epic" },
+    { id: "Talon Of Duality", mainType: "Knives", rarity: "Legendary" },
+    { id: "Talon Of Steel", mainType: "Knives", rarity: "Epic" },
+    { id: "Talon Of The Baron", mainType: "Knives", rarity: "Epic" },
+    { id: "Talon Of The Caludron", mainType: "Knives", rarity: "Epic" },
+    { id: "Talon Of The Ocean", mainType: "Knives", rarity: "Epic" },
+    { id: "Talon Of The Phoenix", mainType: "Knives", rarity: "Epic" },
+    { id: "Talon Of The Sky", mainType: "Knives", rarity: "Epic" },
+    { id: "Talon Of The Wind", mainType: "Knives", rarity: "Epic" },
+    { id: "Talon Of Zombification", mainType: "Knives", rarity: "Epic" },
+    { id: "Ten Million Celebration", mainType: "Knives", rarity: "Legendary" },
+    { id: "Test Knife", mainType: "Knives", rarity: "Common" },
+    { id: "The Alchemists Shattered Fang", mainType: "Knives", rarity: "Epic" },
+    { id: "The Broken Clock", mainType: "Knives", rarity: "Epic" },
+    { id: "The Christmas Caper", mainType: "Knives", rarity: "Epic" },
+    { id: "The City Hereafter", mainType: "Knives", rarity: "Epic" },
+    { id: "The Final Rose", mainType: "Knives", rarity: "Legendary" },
+    { id: "The Jumping Bug", mainType: "Knives", rarity: "Rare" },
+    { id: "The Lost Slycer", mainType: "Knives", rarity: "Legendary" },
+    { id: "The Missing Avatar", mainType: "Knives", rarity: "Legendary" },
+    { id: "The Mummy", mainType: "Knives", rarity: "Epic" },
+    { id: "The Mystifier", mainType: "Knives", rarity: "Epic" },
+    { id: "The Slyce Cube", mainType: "Knives", rarity: "Legendary" },
+    { id: "The World First Mystifier", mainType: "Knives", rarity: "Legendary" },
+    { id: "Thread Of Desire", mainType: "Knives", rarity: "Epic" },
+    { id: "Toxic Lantern", mainType: "Knives", rarity: "Epic" },
+    { id: "Toxic Waste Slycer", mainType: "Knives", rarity: "Epic" },
+    { id: "Trance Fang", mainType: "Knives", rarity: "Epic" },
+    { id: "Tree Light Trauma", mainType: "Knives", rarity: "Epic" },
+    { id: "Tua Glas", mainType: "Knives", rarity: "Epic" },
+    { id: "Ugly Christmas Slycer", mainType: "Knives", rarity: "Epic" },
+    { id: "Umbras Heart", mainType: "Knives", rarity: "Epic" },
+    { id: "Undead Candy", mainType: "Knives", rarity: "Rare" },
+    { id: "Unity Of The Games", mainType: "Knives", rarity: "Epic" },
+    { id: "Valendy Paws", mainType: "Knives", rarity: "Epic" },
+    { id: "Valentine Rose", mainType: "Knives", rarity: "Rare" },
+    { id: "Valentine Vendetta", mainType: "Knives", rarity: "Epic" },
+    { id: "Valentines Canvas", mainType: "Knives", rarity: "Epic" },
+    { id: "Vampire Vanquisher", mainType: "Knives", rarity: "Epic" },
+    { id: "Vampyric Ripter", mainType: "Knives", rarity: "Epic" },
+    { id: "Violet Nebula", mainType: "Knives", rarity: "Legendary" },
+    { id: "Violet Pulse", mainType: "Knives", rarity: "Epic" },
+    { id: "Void Balloon Sword", mainType: "Knives", rarity: "Epic" },
+    { id: "Void Bat", mainType: "Knives", rarity: "Epic" },
+    { id: "Void Latern", mainType: "Knives", rarity: "Epic" },
+    { id: "Void Pickaxe2", mainType: "Knives", rarity: "Legendary" },
+    { id: "Void Reaver", mainType: "Knives", rarity: "Legendary" },
+    { id: "Void Rune2", mainType: "Knives", rarity: "Legendary" },
+    { id: "Voodoo Embrace", mainType: "Knives", rarity: "Epic" },
+    { id: "Wand Of The Void", mainType: "Knives", rarity: "Legendary" },
+    { id: "Wand Of The Wicked", mainType: "Knives", rarity: "Epic" },
+    { id: "Webbed Hatchet", mainType: "Knives", rarity: "Rare" },
+    { id: "Wings Of Corrupt Cupid", mainType: "Knives", rarity: "Legendary" },
+    { id: "Wings Of Cupid 2020", mainType: "Knives", rarity: "Legendary" },
+    { id: "Wings Of Cupid 2021", mainType: "Knives", rarity: "Legendary" },
+    { id: "Wings Of Cupid 2023", mainType: "Knives", rarity: "Legendary" },
+    { id: "Wings Of Cupid 2025", mainType: "Knives", rarity: "Legendary" },
+    { id: "Wings Of Cupid", mainType: "Knives", rarity: "Legendary" },
+    { id: "Winterbane", mainType: "Knives", rarity: "Legendary" },
+    { id: "Witchs Broomstick", mainType: "Knives", rarity: "Epic" },
+    { id: "Witchs Candy", mainType: "Knives", rarity: "Rare" },
+    { id: "Wraith Of The North", mainType: "Knives", rarity: "Epic" },
+    { id: "Ye Olde Slycer", mainType: "Knives", rarity: "Rare" },
+    { id: "Yellow Balloon Sword", mainType: "Knives", rarity: "Common" },
+    { id: "Yellow Test Slycer", mainType: "Knives", rarity: "Common" },
+    { id: "Zombie Dagger", mainType: "Knives", rarity: "Uncommon" },
+    { id: "Zombie Infection", mainType: "Knives", rarity: "Rare" },
+    { id: "Zombie Skin Scimitar", mainType: "Knives", rarity: "Rare" }
+            // ...
+        ];
+
+        const KEYS = { PRO: 'stk_pro_v4', DET: 'stk_det_v4' };
+        let profile = JSON.parse(localStorage.getItem(KEYS.PRO)) || { name: 'Survivor', avatar: '', theme: 'theme-dark' };
+        let itemDetails = JSON.parse(localStorage.getItem(KEYS.DET)) || {};
+        
+        let currentMainType = 'Knives';
+        let currentEditingId = null;
+
+        // АЧИВКИ
+        const ACHIEVEMENTS = [
+            { id: 'first_blood', icon: '🩸', title: 'Первая кровь', desc: 'Отметь свой первый предмет', check: (stats) => stats.total > 0 },
+            { id: 'knife_collector', icon: '🗡️', title: 'Маньяк с ножами', desc: 'Собери 10 ножей', check: (stats) => stats.knives >= 10 },
+            { id: 'knife_master', icon: '⚔️', title: 'Мастер клинков', desc: 'Собери 50 ножей', check: (stats) => stats.knives >= 50 },
+            { id: 'maniac_hunter', icon: '🔪', title: 'Охотник', desc: 'Собери 5 убийц', check: (stats) => stats.killers >= 5 },
+            { id: 'maniac_boss', icon: '☠️', title: 'Босс маньяков', desc: 'Собери 25 убийц', check: (stats) => stats.killers >= 25 },
+            { id: 'architect', icon: '🏚️', title: 'Архитектор', desc: 'Собери 3 кабинки', check: (stats) => stats.cabins >= 3 },
+            { id: 'real_estate', icon: '🏘️', title: 'Магнат', desc: 'Собери все кабинки (9)', check: (stats) => stats.cabins >= 9 },
+            { id: 'stk_elite', icon: '👑', title: 'Элита STK', desc: 'Собери 50 предметов в сумме', check: (stats) => stats.total >= 50 },
+            { id: 'stk_legend', icon: '🏆', title: 'Легенда трейдов', desc: 'Собери 150 предметов в сумме', check: (stats) => stats.total >= 150 }
+        ];
+
+        function formatName(id) { return id.replace(/_/g, ' '); }
+
+        function init() {
+            applyProfile();
+            setMainType('Knives');
+        }
+
+        function getStats() {
+            let stats = { total: 0, knives: 0, killers: 0, cabins: 0 };
+            items.forEach(i => {
+                if (itemDetails[i.id] && itemDetails[i.id].collected) {
+                    stats.total++;
+                    if (i.mainType === 'Knives') stats.knives++;
+                    if (i.mainType === 'Killers') stats.killers++;
+                    if (i.mainType === 'Cabins') stats.cabins++;
+                }
+            });
+            return stats;
+        }
+
+        function updateTopStats() {
+            const stats = getStats();
+            document.getElementById('display-stats').innerText = `Собрано всего: ${stats.total}`;
+            
+            let title = 'Новичок';
+            if (stats.total >= 10) title = 'Выживший';
+            if (stats.total >= 50) title = 'Опытный трейдер';
+            if (stats.total >= 150) title = 'Легенда STK';
+            document.getElementById('display-title').innerText = title;
+        }
+
+        function setMainType(type) {
+            if(currentMainType !== type) playSound('tab');
+            
+            currentMainType = type;
+            document.getElementById('type-btn-Killers').classList.toggle('active', type === 'Killers');
+            document.getElementById('type-btn-Knives').classList.toggle('active', type === 'Knives');
+            document.getElementById('type-btn-Cabins').classList.toggle('active', type === 'Cabins');
+            
+            document.getElementById('search-input').value = '';
+            renderItems(); 
+            updateTopStats();
+        }
+
+        function renderItems() {
+            const grid = document.getElementById('items-grid'); grid.innerHTML = '';
+            const searchTerm = document.getElementById('search-input').value.toLowerCase();
+            
+            let filteredItems = items.filter(i => i.mainType === currentMainType);
+
+            if (searchTerm) {
+                filteredItems = filteredItems.filter(i => formatName(i.id).toLowerCase().includes(searchTerm));
+            }
+
+            filteredItems.forEach(item => {
+                const d = itemDetails[item.id] || {};
+                
+                const card = document.createElement('div');
+                card.className = `card type-${item.mainType} ${d.collected ? 'collected' : ''}`;
+                card.onclick = () => openItemModal(item.id);
+
+                card.innerHTML = `<div class="item-name" title="${formatName(item.id)}">${formatName(item.id)}</div>`;
+                grid.appendChild(card);
+            });
+        }
+
+        function openItemModal(id) {
+            playSound('click');
+            
+            currentEditingId = id; const d = itemDetails[id] || {};
+            document.getElementById('modal-name').innerText = formatName(id); 
+            document.getElementById('mod-collected').checked = !!d.collected;
+            document.getElementById('mod-notes').value = d.notes || '';
+            document.getElementById('item-modal').classList.add('active');
+        }
+
+        function saveItem() {
+            if (!currentEditingId) return;
+            
+            const isCollected = document.getElementById('mod-collected').checked;
+            
+            if(isCollected && (!itemDetails[currentEditingId] || !itemDetails[currentEditingId].collected)) {
+                playSound('success');
+            } else {
+                playSound('click');
+            }
+
+            const d = { collected: isCollected, notes: document.getElementById('mod-notes').value };
+            itemDetails[currentEditingId] = d; localStorage.setItem(KEYS.DET, JSON.stringify(itemDetails));
+            
+            updateTopStats(); 
+            closeModal('item-modal'); 
+            renderItems();
+        }
+
+        function applyProfile() {
+            document.getElementById('display-nickname').innerText = profile.name || 'Survivor';
+            if (profile.avatar) document.getElementById('display-avatar').src = profile.avatar;
+            document.body.className = profile.theme || 'theme-dark';
+        }
+
+        function openProfile() {
+            playSound('click');
+            
+            document.getElementById('prof-name').value = profile.name || '';
+            document.getElementById('prof-avatar').value = profile.avatar || '';
+            document.getElementById('prof-theme').value = profile.theme || 'theme-dark';
+            
+            const achContainer = document.getElementById('achievements-container');
+            achContainer.innerHTML = '';
+            const stats = getStats();
+            
+            ACHIEVEMENTS.forEach(ach => {
+                const unlocked = ach.check(stats);
+                achContainer.innerHTML += `
+                    <div class="achiev-card ${unlocked ? 'unlocked' : ''}">
+                        <div class="achiev-icon">${ach.icon}</div>
+                        <div class="achiev-text">
+                            <h4>${ach.title}</h4>
+                            <p>${ach.desc}</p>
+                        </div>
+                    </div>
+                `;
+            });
+
+            document.getElementById('profile-modal').classList.add('active');
+        }
+
+        function saveProfile() {
+            playSound('click');
+            
+            profile = {
+                name: document.getElementById('prof-name').value || 'Survivor',
+                avatar: document.getElementById('prof-avatar').value,
+                theme: document.getElementById('prof-theme').value
+            };
+            localStorage.setItem(KEYS.PRO, JSON.stringify(profile));
+            applyProfile();
+            closeModal('profile-modal');
+        }
+
+        function closeModal(id) { 
+            document.getElementById(id).classList.remove('active'); 
+            currentEditingId = null; 
+        }
+
+        // ЭКСПОРТ (Скачивание файла бэкапа)
+        function exportData() {
+            playSound('click');
+            const data = {
+                profile: localStorage.getItem(KEYS.PRO),
+                details: localStorage.getItem(KEYS.DET)
+            };
+            const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'stk_backup_nervix.json';
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        // ИМПОРТ (Загрузка файла бэкапа)
+        function importData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    if (data.profile) localStorage.setItem(KEYS.PRO, data.profile);
+                    if (data.details) localStorage.setItem(KEYS.DET, data.details);
+                    
+                    playSound('success');
+                    alert('Бэкап успешно загружен! Страница будет перезагружена.');
+                    location.reload();
+                } catch (err) {
+                    alert('Ошибка файла! Это не похоже на бэкап STK.');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        init();
+    </script>
+</body>
+</html>
